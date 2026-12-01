@@ -3,6 +3,18 @@
 Versions are identified by the `last-updated` date in `skills/bichon/SKILL.md`.
 Run `npx skills update bichon` to get the latest.
 
+## 0.25.0 (2026-12-01)
+
+- `ads:monitor` reads what Bichon's ad monitor last judged for an ad
+  account: each ad's standing (`testing`, `running`, `winner`, `closer`,
+  `iterate`, `cut`, `off`), lifetime counts and linked review creative, the
+  signals it holds, the brand's targets and rules. `--standing` filters the
+  ads (off ads only when asked for); `--out` writes the payload to a file. It
+  reads only what the last sync stored and makes no Meta call.
+- Ad roadmap: plan work on a winner, a cut or an iterate from `ads:monitor`
+  instead of judging ads from `ads:insights`.
+- Needs the matching app deploy.
+
 ## 0.24.0 (2026-11-27)
 
 - The day-7 review of a pack. `creative:pack:read` returns the pack as the ad

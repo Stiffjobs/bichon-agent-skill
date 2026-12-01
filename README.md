@@ -132,6 +132,7 @@ $S ads:media --brand <brandId> --kind video
 $S ads:create --brand <brandId> --kind campaign --file work/campaign.json   # then adset, creative, ad (with a brief)
 $S ads:update --brand <brandId> --kind adset --id <adsetId> --file work/patch.json
 $S ads:records --brand <brandId> --campaign <campaignId>   # what each ad tests: brief + copy
+$S ads:monitor --brand <brandId> --standing winner,closer  # what the ad monitor judged: standings + signals
 ```
 
 Creative review (generate here, review in the dashboard, revise from the

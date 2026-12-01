@@ -1511,6 +1511,29 @@ function summarizeAdRoadmap(data) {
   return { today: data.today, events: countOf(data.events), items: items.length, byStatus };
 }
 
+const AD_STANDINGS = ['off', 'testing', 'running', 'cut', 'iterate', 'winner', 'closer'];
+
+function standingOption(parsed) {
+  const value = optionalOption(parsed, 'standing');
+  if (value === undefined) return undefined;
+  const picked = value.split(',').map((entry) => entry.trim());
+  const unknown = picked.filter((entry) => !AD_STANDINGS.includes(entry));
+  if (unknown.length > 0) throw new CliError('invalid_request', `--standing takes ${AD_STANDINGS.join(', ')}; got ${unknown.join(', ')}.`);
+  return picked.join(',');
+}
+
+function summarizeAdMonitor(data) {
+  const signals = Array.isArray(data.signals) ? data.signals : [];
+  return {
+    account: data.account && data.account.accountId,
+    lastSyncedAt: data.account && data.account.lastSyncedAt,
+    ads: countOf(data.ads),
+    counts: Object.fromEntries((Array.isArray(data.counts) ? data.counts : []).map((row) => [row.standing, row.ads])),
+    openSignals: signals.filter((signal) => signal.status === 'open').map((signal) => `${signal.kind}: ${signal.name}`),
+    truncated: data.truncated,
+  };
+}
+
 function checkSeoAnalytics(bundle, issues) {
   (Array.isArray(bundle.rows) ? bundle.rows : []).forEach((row, index) => {
     checkRealDates([[`rows[${index}].date`, row && row.date]], issues);
@@ -2494,6 +2517,11 @@ const COMMANDS = {
     }),
   ),
   'ads:insights': withConfig(readInsights),
+  'ads:monitor': getToFile(
+    brandRoute('/ad-monitor'),
+    (parsed) => ({ accountId: accountOption(parsed), standing: standingOption(parsed) }),
+    summarizeAdMonitor,
+  ),
   'ads:list': get(
     (parsed) => brandRoute(`/ads/${requiredEnumOption(parsed, 'kind', AD_LIST_KINDS)}`)(parsed),
     (parsed) => ({ ...adsListQuery(parsed), accountId: accountOption(parsed) }),
@@ -2612,6 +2640,7 @@ const COMMANDS = {
       'ads:accounts': '--brand <brandId>',
       'ads:account': '--brand <brandId> [--account <accountId>]',
       'ads:records': '--brand <brandId> [--account <accountId>] [--campaign <id>] [--adset <id>] [--limit 1..200]',
+      'ads:monitor': `--brand <brandId> [--account <accountId>] [--standing ${AD_STANDINGS.join(',')}] [--out <file>]`,
       'ads:insights': `--brand <brandId> [--account <accountId>] [--level ${ADS_LEVELS.join('|')}] [--range ${ADS_RANGES.join('|')}] [--since YYYY-MM-DD --until YYYY-MM-DD] [--daily] [--breakdown ${ADS_BREAKDOWNS.join('|')}] [--campaign <id,...>] [--adset <id,...>] [--ad <id>] [--sort <metric> [--order asc|desc]] [--compare] [--table] [--limit 1..500]`,
       'ads:list': `--brand <brandId> [--account <accountId>] --kind ${AD_LIST_KINDS.join('|')} [--campaign <id>] [--adset <id>] [--limit 1..200]`,
       'ads:create': `--brand <brandId> [--account <accountId>] --kind ${AD_KINDS.join('|')} --file <params.json> [--dry-run]`,

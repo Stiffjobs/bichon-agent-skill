@@ -70,6 +70,8 @@ test('maps the ads read commands to their routes and queries', async () => {
     [['ads:accounts', '--brand', 'b1'], '/agent/v1/brands/b1/ads/accounts', {}],
     [['ads:account', '--brand', 'b1', '--account', '9'], '/agent/v1/brands/b1/ads/account', { accountId: '9' }],
     [['ads:records', '--brand', 'b1', '--account', '9'], '/agent/v1/brands/b1/ads/records', { accountId: '9' }],
+    [['ads:monitor', '--brand', 'b1'], '/agent/v1/brands/b1/ad-monitor', {}],
+    [['ads:monitor', '--brand', 'b1', '--account', 'act_9', '--standing', 'winner, closer'], '/agent/v1/brands/b1/ad-monitor', { accountId: '9', standing: 'winner,closer' }],
     [['ads:list', '--brand', 'b1', '--kind', 'ads', '--account', 'act_9'], '/agent/v1/brands/b1/ads/ads', { accountId: '9' }],
     [['ads:targeting', '--brand', 'b1', '--account', '9', '--type', 'geo', '--q', 'Taipei'], '/agent/v1/brands/b1/ads/targeting', { accountId: '9', type: 'geo', q: 'Taipei' }],
     [['ads:list', '--brand', 'b1', '--kind', 'campaigns'], '/agent/v1/brands/b1/ads/campaigns', {}],
@@ -136,6 +138,9 @@ test('rejects bad ads options before any request', async () => {
     ['ads:records', '--brand', 'b1', '--campaign', 'c1'],
     ['ads:records', '--brand', 'b1', '--adset', '1x'],
     ['ads:records', '--brand', 'b1', '--limit', '201'],
+    ['ads:monitor'],
+    ['ads:monitor', '--brand', 'b1', '--standing', 'best'],
+    ['ads:monitor', '--brand', 'b1', '--account', 'x1'],
   ];
   for (const args of invalid) {
     const result = await call(args);
@@ -383,7 +388,7 @@ test('passes ad account and Meta rejections through unchanged', async () => {
 
 test('help lists every ads command', async () => {
   const help = await call(['help']);
-  for (const command of ['ads:account', 'ads:records', 'ads:insights', 'ads:list', 'ads:create', 'ads:update', 'ads:media:add', 'ads:media', 'ads:targeting']) {
+  for (const command of ['ads:account', 'ads:records', 'ads:monitor', 'ads:insights', 'ads:list', 'ads:create', 'ads:update', 'ads:media:add', 'ads:media', 'ads:targeting']) {
     assert.ok(command in help.json.data.commands, command);
   }
   assert.match(help.json.data.commands['ads:insights'], /--daily/);

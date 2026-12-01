@@ -29,7 +29,7 @@ description: >
   Console and GA4 numbers and AI-answer checks, and reports task work done
   locally.
   Never publishes, never activates ads and never starts spend.
-last-updated: 2026-11-27
+last-updated: 2026-12-01
 allowed-tools: Bash(./scripts/bichon.cjs:*)
 ---
 
@@ -975,6 +975,7 @@ Ad (`--kind ad`; required `name`, `adset_id`, `creative.creative_id`,
 |---|---|
 | `ads:accounts --brand <id>` | The brand's connected ad accounts: `accountId`, `name`, `currency`, `timezoneName`, `status`; with several, pass `--account` to every ads command |
 | `ads:records --brand <id> [--account <id>] [--campaign <id>] [--adset <id>] [--limit 1..200]` | What each ad tests (default 50, newest first): its `brief`, `ideaId`, `creativeId`, `copy` and media; join with `ads:insights --level ad` on `adId` |
+| `ads:monitor --brand <id> [--account <id>] [--standing <standing,...>] [--out file.json]` | What the ad monitor last judged: each ad's `standing`, the signals it holds, the brand's targets and rules (see The ad monitor) |
 | `ads:account --brand <id> [--account <id>]` | The connected ad account (`currency`, `timezoneName`, `budgetUnitsPerCurrency`), its Pages with linked Instagram accounts, pixels and `warnings` |
 | `ads:insights --brand <id> [--account <id>] [--level account\|campaign\|adset\|ad] [--range today\|yesterday\|last_7d\|last_14d\|last_28d\|last_30d\|last_90d\|this_month\|last_month] [--since YYYY-MM-DD --until YYYY-MM-DD] [--daily] [--breakdown age\|gender\|country\|publisher_platform\|platform_position\|device_platform] [--campaign <id,...>] [--adset <id,...>] [--ad <id>] [--sort <metric> [--order asc\|desc]] [--compare] [--table] [--limit 1..500]` | Performance rows (default: campaign level, `last_28d`, 100 rows, Meta's order): `{ account, level, range, rows, truncated }`, plus `totals` and `previous` with `--compare` and a Markdown `table` with `--table` |
 | `ads:list --brand <id> [--account <id>] --kind campaigns\|adsets\|ads\|creatives [--campaign <id>] [--adset <id>] [--limit 1..200]` | The account's entities in Meta's field names (default 50): `{ items, truncated }`; `--campaign` filters ad sets and ads, `--adset` filters ads |
@@ -985,6 +986,42 @@ Ad (`--kind ad`; required `name`, `adset_id`, `creative.creative_id`,
 | `ads:targeting --brand <id> [--account <id>] --type interest\|geo\|locale --q <text>` | Meta's targeting search, for the ids in `targeting`: `{ items }` |
 
 Meta ids (`--campaign`, `--adset`, `--ad`, `--id`) are digit strings.
+
+**The ad monitor.** Bichon syncs every connected ad account about every six
+hours and judges each ad against the brand's targets. `ads:monitor` reads what
+it last judged, the same standings and signals the manager sees on the Ad
+monitor page; it makes no Meta call. Use it to find the ads a plan is about
+(the winner to iterate on, the ads to cut) instead of judging them yourself
+from `ads:insights`.
+
+- `account`: `lastSyncedAt` (epoch ms) and `syncedThrough` say how fresh the
+  judgement is; `lastError` is the last sync's failure. An ad paused since the
+  last sync still shows its old standing: say so when it matters.
+- `ads`: each ad with its `standing`, `status`, `activeDays`, `firstDay`,
+  `lastDay`, `lifetime` counts (spend, purchases, purchaseValue... in the
+  account's `currency`), its ad set and campaign, and the review `creative`
+  it is linked to, if any. Off ads are left out unless `--standing` names
+  `off`. `counts` gives every standing's number of ads.
+- Standings: `testing` (fewer than `rules.minTestDays` days of delivery),
+  `running` (no verdict yet: no target, not enough spend, or on target but
+  short of `rules.winnerMinDays`), `winner` (on target over the last
+  `rules.winnerWindowDays` days with at least `rules.winnerSpendShare`% of
+  the account's spend), `closer` (on target with a smaller share: keep it
+  on), `iterate` (spent `rules.cutSpendMultiple` target CPAs and fell short
+  over the window), `cut` (spent that much with no purchase,
+  or at a lifetime CPA of `rules.cutCpaMultiple` times the target or more),
+  `off` (paused, or no delivery for a week).
+- `signals`: what the monitor raises, `open` or `dismissed` by a manager (a
+  dismissal stands while the rule still holds); `kind` is a standing above or
+  `scale`, `fatigue`, `minimum` or `testCap`, at `level` ad, adset, campaign or
+  account, with the numbers in `detail`.
+- Without targets (`targets.targetCpa` and `targetRoas` both null) every
+  delivering ad past its test days is `running`: tell the manager to set
+  targets on the Ad monitor page rather than naming a winner yourself.
+
+```bash
+./scripts/bichon.cjs ads:monitor --brand <id> --standing winner,closer
+```
 
 ## Creative review
 
@@ -1239,6 +1276,11 @@ when the brand moves it. `prepTemplate` is the standard preparation ahead of
 an event; use it unless the manager says otherwise: brief 14 days before,
 creatives done 7 days before, review approved 3 days before, uploaded paused
 the day before.
+
+**Planning from the monitor.** To put work on a winner, a cut or an
+iterate on the roadmap, read `ads:monitor --standing <standing>` first and
+name the ad in the item (its name in `title` and its `adId` in
+`description`), with the creative it is linked to when it has one.
 
 **Items.** `kind` is `test`, `prep`, `launch`, `review` or `other`; `owner`
 is who does the work (`agency`, `brand` or `both`; `agency` when left out).
