@@ -3,6 +3,14 @@
 Versions are identified by the `last-updated` date in `skills/bichon/SKILL.md`.
 Run `npx skills update bichon` to get the latest.
 
+## 0.26.0 (2026-12-02)
+
+- Pack day-7 read: a `new_hooks` next step (a format led) now asks for both
+  tests in the next pack, three new hooks in `keepFormat` and `keepHook` in
+  three other formats, not hooks alone.
+- No app deploy needed for the skill text; the app's read wording changes
+  with the matching deploy.
+
 ## 0.25.0 (2026-12-01)
 
 - `ads:monitor` reads what Bichon's ad monitor last judged for an ad

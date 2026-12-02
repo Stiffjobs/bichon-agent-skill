@@ -29,7 +29,7 @@ description: >
   Console and GA4 numbers and AI-answer checks, and reports task work done
   locally.
   Never publishes, never activates ads and never starts spend.
-last-updated: 2026-12-01
+last-updated: 2026-12-02
 allowed-tools: Bash(./scripts/bichon.cjs:*)
 ---
 
@@ -1225,7 +1225,8 @@ stored them; you make no Meta call for it. It says:
   statistical result; quote the counts beside it.
 - **The suggested next step** (`next`, with `reason` in words):
   `keep_running` (not tested yet), `new_hooks` (a format led: keep
-  `keepFormat` and `keepHook`, write three new hooks), `new_formats` (only a
+  `keepFormat` and `keepHook`; the next pack needs both tests, three new
+  hooks in `keepFormat` and `keepHook` in three other formats), `new_formats` (only a
   hook led: `keepHook` becomes the main hook, test formats) or `new_angle`
   (tested and nothing led: the same avatar, another angle).
 
@@ -1241,8 +1242,10 @@ the `review` text and `next` (`direction`, and the `keepHook` and
 `keepFormat` the next pack keeps; `stop` is the manager's alone) → the
 manager checks, edits and concludes → read `creative:learnings` → create
 the next pack with `basedOnIterationId`, `mainHook` set to that round's
-`next.keepHook` when it has one, and for `new_hooks` the hook variants in
-`next.keepFormat`.
+`next.keepHook` when it has one, and for `new_hooks` both tests: three hook
+variants with new hooks in `next.keepFormat`, and three format variants
+carrying `next.keepHook` in three formats other than `next.keepFormat`. A
+winner's next pack is not done with hooks alone.
 
 **The next round builds on the last.** Before planning a new round, read
 `creative:learnings --product <productId>` and start from the latest
@@ -1883,13 +1886,13 @@ that (`keepHook` ≤ 300, `keepFormat` ≤ 100, `note` ≤ 2000 characters):
   "review": {
     "worked": "The split-screen format bought at 750 on 4 purchases, under the 1,000 target.",
     "didntWork": "No hook variant met the target; the testimonial card got no purchase.",
-    "nextBatch": "Keep split-screen with the main hook and write three new hooks."
+    "nextBatch": "Keep split-screen with the main hook: three new hooks in split-screen, and the main hook in three other formats."
   },
   "next": {
     "direction": "new_hooks",
     "keepHook": "以前擦的都不能擦？",
     "keepFormat": "對比",
-    "note": "Three new hooks in the split-screen format."
+    "note": "Three new hooks in split-screen; the main hook in three other formats."
   },
   "creatives": [
     { "creativeId": "<creativeId>", "revision": 1, "verdict": "winner", "note": "CPA 750 on 4 purchases." }
