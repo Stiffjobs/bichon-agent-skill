@@ -150,12 +150,14 @@ $S creative:revise --brand <brandId> --id <id> --file work/revision.json --image
 ```
 
 Creative testing (a round goes open → ready → live → concluded in the
-dashboard; the agent links ads and drafts, the manager pulls Meta's numbers
-and concludes; see the Creative testing section of SKILL.md):
+dashboard; the agent links ads, moves a ready round to live once the manager
+says its ads run, and drafts; the manager pulls Meta's numbers and concludes;
+see the Creative testing section of SKILL.md):
 
 ```bash
 $S creative:ad:link --brand <brandId> --id <creativeId> --ad <adId> --revision 2   # an ad made outside ads:create
 $S creative:ad:unlink --brand <brandId> --id <creativeId> --ad <adId>
+$S creative:iteration:stage --brand <brandId> --iteration <id> --to live [--dry-run]  # ready → live only; starts nothing on Meta
 $S creative:review:draft --brand <brandId> --iteration <id> --file work/review.json  # verdicts + what worked
 $S creative:learnings --brand <brandId> --product <productId>   # what earlier rounds concluded, no numbers
 ```

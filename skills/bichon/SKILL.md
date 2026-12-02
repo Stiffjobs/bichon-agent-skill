@@ -1047,6 +1047,7 @@ ad.
 | `creative:iterations --brand <id> [--product <productId>]` | `{ iterations, truncated }`: rounds with `status` (`open`, `ready`, `live`, `concluded`, `closed`; see Creative testing), counts per review status, `basedOnIterationId`, `liveAt`, `concludedAt` and `pack` (`{ avatarId, avatarKey, avatarName, angle, mainHook }`, or null for a round that is not a pack); without `--product`, the brand's newest 300 |
 | `creative:iteration:create --brand <id> --file iteration.json [--dry-run]` | Open a round, optionally built on an earlier round of the product (`basedOnIterationId`) and, with `pack`, as a pack (see Packs); a repeated name returns the same one: `{ iterationId, action, status }` |
 | `creative:iteration:update --brand <id> --iteration <iterationId> --file pack.json [--dry-run]` | Change an open round's pack, or make an empty open round a pack: `{ iterationId, action: "updated"\|"unchanged" }` |
+| `creative:iteration:stage --brand <id> --iteration <iterationId> --to live [--dry-run]` | Move a round from `ready` to `live` once its ads are linked and running: `{ iterationId, action: "moved"\|"unchanged"\|"dry_run", from, status, liveAt, linkedAds }`. `--dry-run` checks without moving. 409 when the round is not `ready` (a round already `live` answers `unchanged`), when no ad is linked, or for any other `--to` |
 | `creative:submit --brand <id> --iteration <iterationId> --file creative.json --image <file> [--dry-run]` | Upload the image and submit the creative for review: `{ creativeId, revision: 1, status: "submitted" }`. The image's size is read from the file. In a pack, `creative.variant` is required |
 | `creative:list --brand <id> [--status changes_requested\|submitted\|approved\|rejected] [--iteration <id>] [--limit 1..50] [--out file.json]` | Creatives by status (default `changes_requested`), each with `image` (`url`, `width`, `height`), `prompt`, `onImageText`, `ruleFlags`, `copy`, `variant`, `pack` and the `comments` on its current revision |
 | `creative:get --brand <id> --id <creativeId>` | One creative in the same shape, with `basedOnCreativeId` and the Meta `ads` linked to it (`adId`, `accountId`) |
@@ -1161,7 +1162,15 @@ After review, a round is a test. Its `status` is the stage:
 - `closed`: shelved.
 
 The manager moves a round between stages in the app. You read the stage
-(`creative:iterations`) and never change it.
+(`creative:iterations`) and make one move yourself: `ready` → `live`, with
+`creative:iteration:stage --to live`, only when the manager tells you the
+round's ads are running and every ad of the round is linked. The move starts
+nothing on Meta and activates no ad; it starts the round's test clock (a
+pack's review item is due the brand's test days after it, 7 unless the
+manager changed them). It needs a `ready` round
+with at least one linked ad (409 otherwise; `--dry-run` checks first), stamps
+`liveAt` the first time and is recorded under your key. Every other move,
+back to `ready` included, is the manager's.
 
 **Link every ad to the creative it runs.** When you build an ad for an
 approved creative, pass `reviewCreativeId` with `ads:create --kind ad`. For an
@@ -1235,7 +1244,9 @@ into briefs, prompts or copy.
 
 **A pack's loop, end to end.** Publish the approved creatives as ads (paused;
 the manager starts them) → link every ad (`creative:ad:link` or
-`reviewCreativeId`) → the manager moves the round to `live` → when the
+`reviewCreativeId`) → once the manager says the ads are running, move the
+round to `live` (`creative:iteration:stage --to live`, which starts nothing
+on Meta), or the manager does in the app → when the
 roadmap's review item is due, read `creative:pack:read` → draft with
 `creative:review:draft`: the verdicts (start from each row's `suggested`),
 the `review` text and `next` (`direction`, and the `keepHook` and
@@ -2280,7 +2291,7 @@ update needs at least one field. Every persona field except `key` is required
 | 409 | `impact_confirmation` | The setup change would affect existing work; show `details.impact`, then resubmit with `--impact-key <details.impactKey>` |
 | 409 | `idea_status` | The post is killed or done; `drafts:submit` needs a proposed or approved one |
 | 409 | `draft_status` | The draft is approved and cannot be rewritten (drop it from the bundle; it needs nothing more), submit was refused (message says why), or images were changed while the draft is `submitted` |
-| 409 | `conflict` | The campaign is archived, or the draft's images are locked because a publication is scheduled or out |
+| 409 | `conflict` | The campaign is archived, the draft's images are locked because a publication is scheduled or out, or `creative:iteration:stage` met a round that is not `ready` (`details.status`), a round with no linked ad, or a target other than `live` (a round already `live` answers 200 `unchanged`) |
 | 409 | `ad_account_unavailable` | The brand has no usable Meta ad account (not connected, an account still to pick, or the login expired); stop and tell the manager what the message says |
 | 400 | `validation_failed` | On an ad: `brief` missing, `brief.personaKey` not one of the brand's persona keys, or `brief.ideaId` not one of the brand's ideas; fix the brief and resend |
 | 422 | `meta_rejected` | Meta refused an ads request; `details` has `code`, `subcode`, `userTitle`, `userMessage` and `traceId`. Fix the params from `userMessage` or relay it; do not retry blindly (502 when Meta itself failed: retry later) |

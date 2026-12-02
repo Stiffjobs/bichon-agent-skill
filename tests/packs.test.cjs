@@ -95,3 +95,21 @@ test('a review draft carries the next step, and an agent cannot send stop', asyn
   assert.notEqual(stop.code, 0);
   assert.equal(stop.requests.length, 0);
 });
+
+test('the stage move posts ready → live and refuses any other target before calling', async () => {
+  const moved = await call(['creative:iteration:stage', '--brand', 'b1', '--iteration', 'i1', '--to', 'live']);
+  assert.equal(moved.code, 0, moved.stdout);
+  assert.equal(moved.requests[0].method, 'POST');
+  assert.equal(moved.requests[0].path, '/agent/v1/brands/b1/ad-review/iterations/i1/stage');
+  assert.deepEqual(moved.requests[0].body, { to: 'live' });
+
+  const dry = await call(['creative:iteration:stage', '--brand', 'b1', '--iteration', 'i1', '--to', 'live', '--dry-run']);
+  assert.equal(dry.code, 0, dry.stdout);
+  assert.deepEqual(dry.requests[0].body, { dryRun: true, to: 'live' });
+
+  for (const args of [['--to', 'open'], ['--to', 'concluded'], []]) {
+    const refused = await call(['creative:iteration:stage', '--brand', 'b1', '--iteration', 'i1', ...args]);
+    assert.notEqual(refused.code, 0);
+    assert.equal(refused.requests.length, 0);
+  }
+});

@@ -978,6 +978,7 @@ function adBundles() {
 
 const CREATIVE_STATUSES = ['changes_requested', 'submitted', 'approved', 'rejected'];
 const ITERATION_STATUSES = ['open', 'ready', 'live', 'concluded', 'closed'];
+const ITERATION_AGENT_STAGES = ['live'];
 const CREATIVE_VERDICTS = ['winner', 'iterate', 'cut', 'inconclusive'];
 const adCopySchema = strictObject({
   primaryText: str(5000),
@@ -2555,6 +2556,11 @@ const COMMANDS = {
   'creative:iterations': get(brandRoute('/ad-review/iterations'), (parsed) => ({ productId: optionalOption(parsed, 'product') })),
   'creative:iteration:create': sendFile('ad-iteration', brandRoute('/ad-review/iterations')),
   'creative:iteration:update': sendFile('ad-pack-patch', iterationRoute(''), () => ({ method: 'PATCH' })),
+  'creative:iteration:stage': withConfig(async (parsed, config) => {
+    const to = enumOption(parsed, 'to', ITERATION_AGENT_STAGES);
+    if (to === undefined) throw new CliError('invalid_request', `Missing --to ${ITERATION_AGENT_STAGES.join('|')}: an agent moves a round only from ready to live.`);
+    return emit(await api(config, 'POST', iterationRoute('/stage')(parsed), { body: { to, ...(flagOption(parsed, 'dry-run') ? { dryRun: true } : {}) } }));
+  }),
   'creative:submit': withConfig((parsed, config) => sendWithImage(parsed, config, 'creative-review', iterationCreativesRoute)),
   'creative:list': getToFile(
     brandRoute('/ad-review/creatives'),
@@ -2659,6 +2665,7 @@ const COMMANDS = {
       'creative:iterations': '--brand <brandId> [--product <productId>]',
       'creative:iteration:create': '--brand <brandId> --file <iteration.json> [--dry-run]',
       'creative:iteration:update': '--brand <brandId> --iteration <iterationId> --file <pack.json> [--dry-run]',
+      'creative:iteration:stage': `--brand <brandId> --iteration <iterationId> --to ${ITERATION_AGENT_STAGES.join('|')} [--dry-run]`,
       'creative:submit': '--brand <brandId> --iteration <iterationId> --file <creative.json> --image <image.jpg|png|webp> [--dry-run]',
       'creative:list': `--brand <brandId> [--status ${CREATIVE_STATUSES.join('|')}] [--iteration <iterationId>] [--limit 1..50] [--out <file>]`,
       'creative:get': '--brand <brandId> --id <creativeId>',

@@ -3,6 +3,17 @@
 Versions are identified by the `last-updated` date in `skills/bichon/SKILL.md`.
 Run `npx skills update bichon` to get the latest.
 
+## 0.27.0 (2026-12-02)
+
+- `creative:iteration:stage --to live [--dry-run]` moves a creative-testing
+  round from `ready` to `live`, the one stage move an agent makes, and only
+  when the manager says the round's ads are running. It starts nothing on
+  Meta. It runs the app's own move: `liveAt` the first time, the pack's
+  review item, an audit entry under the key. 409 `conflict` when the round is
+  not `ready` (`details.status`), has no linked ad, or for a target other
+  than `live`; a round already `live` answers 200 `unchanged`.
+- Needs the matching app deploy (bichon-ai PR #222).
+
 ## 0.26.0 (2026-12-02)
 
 - Pack day-7 read: a `new_hooks` next step (a format led) now asks for both
