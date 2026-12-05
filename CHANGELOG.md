@@ -3,6 +3,17 @@
 Versions are identified by the `last-updated` date in `skills/bichon/SKILL.md`.
 Run `npx skills update bichon` to get the latest.
 
+## 0.28.0 (2026-12-06)
+
+- `ad-book` returns the brand's `foundation`: colours, fonts and ad sizes as
+  DTCG tokens (the BDS `brandFoundation` schema), the logo and dark-background
+  logo, imagery notes and a version. Null until a manager sets it.
+- `ad-foundation:set --file foundation.json [--dry-run]` sets it with a
+  `bichon-ad-foundation/v1` bundle. The app checks the tokens (400 names the
+  path) and refuses a stale `expectedVersion` (409).
+- Creative agents take colours, fonts, sizes and the logo from the foundation.
+- Needs the matching app deploy (bichon-ai `ad-book-foundations`).
+
 ## 0.27.0 (2026-12-02)
 
 - `creative:iteration:stage --to live [--dry-run]` moves a creative-testing

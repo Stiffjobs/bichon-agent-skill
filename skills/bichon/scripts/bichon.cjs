@@ -1028,6 +1028,24 @@ const AD_PRODUCT_SCHEMA = adBundleSchema('ad-product', 'AdProduct', { product: s
 const AD_PRODUCT_PATCH_SCHEMA = adBundleSchema('ad-product-patch', 'AdProductPatch', { patch: strictObject(adProductFields) }, ['patch']);
 const AD_RULE_SCHEMA = adBundleSchema('ad-rule', 'AdRule', { rule: strictObject(adRuleFields, ['kind', 'text']) }, ['rule']);
 const AD_RULE_PATCH_SCHEMA = adBundleSchema('ad-rule-patch', 'AdRulePatch', { patch: strictObject(adRuleFields) }, ['patch']);
+// The tokens follow the BDS brandFoundation schema; the app checks them.
+const AD_FOUNDATION_SCHEMA = adBundleSchema(
+  'ad-foundation',
+  'AdFoundation',
+  {
+    foundation: strictObject(
+      {
+        tokens: { type: 'object' },
+        logoAssetId: nullable(str(64)),
+        logoOnDarkAssetId: nullable(str(64)),
+        imageryNotes: nullable(str(2000, 0)),
+        expectedVersion: { type: 'integer', minimum: 0 },
+      },
+      ['tokens'],
+    ),
+  },
+  ['foundation'],
+);
 const adAvatarKey = { ...str(32), pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$', description: 'letters, digits, dots, - or _ (for example A1)' };
 const AD_AVATAR_SCHEMA = adBundleSchema(
   'ad-avatar',
@@ -1993,6 +2011,7 @@ const BUNDLES = {
   'ad-product-patch': { schema: AD_PRODUCT_PATCH_SCHEMA, counts: () => ({ products: 1 }) },
   'ad-rule': { schema: AD_RULE_SCHEMA, counts: () => ({ rules: 1 }) },
   'ad-rule-patch': { schema: AD_RULE_PATCH_SCHEMA, counts: () => ({ rules: 1 }) },
+  'ad-foundation': { schema: AD_FOUNDATION_SCHEMA, counts: () => ({ foundations: 1 }) },
   'ad-avatar': { schema: AD_AVATAR_SCHEMA, check: checkAvatarBundle, counts: () => ({ avatars: 1 }) },
   'ad-iteration': { schema: AD_ITERATION_SCHEMA, counts: () => ({ iterations: 1 }) },
   'ad-pack-patch': { schema: AD_PACK_PATCH_SCHEMA, check: checkPackPatchBundle, counts: (bundle) => ({ fields: Object.keys(bundle.pack).length }) },
@@ -2034,7 +2053,7 @@ const BUNDLES = {
   research: { schema: RESEARCH_ANALYSES_SCHEMA, check: checkResearchBundle, counts: (bundle) => ({ items: bundle.items.length }) },
   captures: { schema: RESEARCH_CAPTURES_SCHEMA, check: checkCapturesBundle, counts: (bundle) => ({ items: bundle.items.length }) },
 };
-const SCHEMA_BUNDLES = ['posts', 'drafts', 'setup', 'personas', 'research', 'captures', 'ad-product', 'ad-product-patch', 'ad-rule', 'ad-rule-patch', 'ad-avatar', 'ad-iteration', 'ad-pack-patch', 'creative-review', 'creative-revision', 'ad-test-review', 'seo-plan', 'seo-task-update', 'seo-metrics', 'seo-analytics', 'seo-keyword-stats', 'seo-question-checks', 'seo-scorecard', 'ad-roadmap', 'ad-roadmap-item-update'];
+const SCHEMA_BUNDLES = ['posts', 'drafts', 'setup', 'personas', 'research', 'captures', 'ad-product', 'ad-product-patch', 'ad-rule', 'ad-rule-patch', 'ad-foundation', 'ad-avatar', 'ad-iteration', 'ad-pack-patch', 'creative-review', 'creative-revision', 'ad-test-review', 'seo-plan', 'seo-task-update', 'seo-metrics', 'seo-analytics', 'seo-keyword-stats', 'seo-question-checks', 'seo-scorecard', 'ad-roadmap', 'ad-roadmap-item-update'];
 
 function validateBundle(kind, bundle) {
   const issues = [];
@@ -2551,6 +2570,7 @@ const COMMANDS = {
   'ad-product:cutout': withConfig(addCutout),
   'ad-rule:import': sendFile('ad-rule', brandRoute('/ad-book/rules')),
   'ad-rule:update': sendFile('ad-rule-patch', adRuleRoute, () => ({ method: 'PATCH' })),
+  'ad-foundation:set': sendFile('ad-foundation', brandRoute('/ad-book/foundation')),
   'avatar:list': get(brandRoute('/ad-book/avatars')),
   'avatar:upsert': sendFile('ad-avatar', brandRoute('/ad-book/avatars')),
   'creative:iterations': get(brandRoute('/ad-review/iterations'), (parsed) => ({ productId: optionalOption(parsed, 'product') })),
@@ -2660,6 +2680,7 @@ const COMMANDS = {
       'ad-product:cutout': '--brand <brandId> --id <productId> --file <image.jpg|png|webp> [--label <text>]',
       'ad-rule:import': '--brand <brandId> --file <rule.json> [--dry-run]',
       'ad-rule:update': '--brand <brandId> --id <ruleId> --file <patch.json> [--dry-run]',
+      'ad-foundation:set': '--brand <brandId> --file <foundation.json> [--dry-run]',
       'avatar:list': '--brand <brandId>',
       'avatar:upsert': '--brand <brandId> --file <avatar.json> [--dry-run]',
       'creative:iterations': '--brand <brandId> [--product <productId>]',
