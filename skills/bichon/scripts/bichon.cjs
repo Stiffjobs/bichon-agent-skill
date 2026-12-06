@@ -1082,10 +1082,17 @@ function checkFoundationBundle(bundle, issues) {
   const tokens = bundle.foundation && bundle.foundation.tokens;
   if (!tokens || typeof tokens !== 'object') return;
   const has = (object, key) => object && typeof object === 'object' && Object.prototype.hasOwnProperty.call(object, key);
+  const isToken = (value) => value !== null && typeof value === 'object' && '$value' in value;
   for (const role of ['primary', 'background', 'foreground']) {
-    if (!has(tokens.color, role)) issues.push({ path: `foundation.tokens.color.${role}`, message: 'is required' });
+    if (!has(tokens.color, role) || !isToken(tokens.color[role])) issues.push({ path: `foundation.tokens.color.${role}`, message: 'is required' });
   }
-  if (!has(tokens.font, 'sans')) issues.push({ path: 'foundation.tokens.font.sans', message: 'is required' });
+  if (!has(tokens.font, 'sans') || !isToken(tokens.font.sans)) issues.push({ path: 'foundation.tokens.font.sans', message: 'is required' });
+  const known = { type: ['hook', 'solution', 'product', 'usage', 'benefit'], safe: ['top', 'right', 'bottom', 'left'], logo: ['min'] };
+  for (const [group, keys] of Object.entries(known)) {
+    for (const key of Object.keys((tokens.ad && tokens.ad[group]) || {})) {
+      if (!keys.includes(key)) issues.push({ path: `foundation.tokens.ad.${group}.${key}`, message: `is not a size key (${keys.join(', ')})` });
+    }
+  }
   const sizes = [];
   const ad = tokens.ad || {};
   for (const [path, token] of [['ad.margin', ad.margin], ['ad.logo.min', ad.logo && ad.logo.min]]) sizes.push([path, token]);
