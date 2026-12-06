@@ -107,9 +107,16 @@ const CREATIVE = {
   onImageText: '',
 };
 
+const color = (hex) => ({ $type: 'color', $value: { colorSpace: 'srgb', components: [1, 3, 5].map((i) => Number((parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4))), hex } });
+const FOUNDATION_TOKENS = {
+  color: { primary: color('#1447E6'), background: color('#FFFFFF'), foreground: color('#121726') },
+  font: { sans: { $type: 'fontFamily', $value: ['Noto Sans TC'] } },
+};
+
 test('maps the brand book and iteration commands to their routes', async () => {
   const cases = [
     [['ad-book', '--brand', 'b1'], 'GET', '/agent/v1/brands/b1/ad-book'],
+    [['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: FOUNDATION_TOKENS } })], 'POST', '/agent/v1/brands/b1/ad-book/foundation'],
     [['creative:iterations', '--brand', 'b1', '--product', 'p1'], 'GET', '/agent/v1/brands/b1/ad-review/iterations', { productId: 'p1' }],
     [['creative:list', '--brand', 'b1', '--status', 'approved', '--iteration', 'i1', '--limit', '5'], 'GET', '/agent/v1/brands/b1/ad-review/creatives', { status: 'approved', iterationId: 'i1', limit: '5' }],
     [['creative:get', '--brand', 'b1', '--id', 'c1'], 'GET', '/agent/v1/brands/b1/ad-review/creatives/c1'],
@@ -129,6 +136,7 @@ test('the example bundles in SKILL.md validate', async () => {
   const cases = [
     ['ad-product:import', 'bichon-ad-product/v1'],
     ['ad-rule:import', 'bichon-ad-rule/v1'],
+    ['ad-foundation:set', 'bichon-ad-foundation/v1'],
     ['creative:iteration:create', 'bichon-ad-iteration/v1'],
   ];
   for (const [command, format] of cases) {
@@ -148,6 +156,25 @@ test('the example bundles in SKILL.md validate', async () => {
 });
 
 test('bad bundles fail locally and name the path', async () => {
+  const emptyTokens = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: {} } }), '--dry-run']);
+  assert.equal(emptyTokens.code, 1);
+  assert.ok(emptyTokens.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.color.primary'));
+  const nulls = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { color: { primary: null, background: null, foreground: null }, font: { sans: null } } } }), '--dry-run']);
+  assert.equal(nulls.code, 1);
+  const typo = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, ad: { type: { benfit: { $type: 'dimension', $value: { value: 80, unit: 'px' } } } } } } }), '--dry-run']);
+  assert.equal(typo.code, 1);
+  assert.ok(typo.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.ad.type.benfit'));
+  const nullSans = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, font: { sans: { $type: 'fontFamily', $value: null } } } } }), '--dry-run']);
+  assert.ok(nullSans.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.font.sans'));
+  const margn = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, ad: { margn: { $type: 'dimension', $value: { value: 80, unit: 'px' } } } } } }), '--dry-run']);
+  assert.ok(margn.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.ad.margn'));
+  const rem = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, ad: { margin: { $type: 'dimension', $value: { value: 4, unit: 'rem' } } } } } }), '--dry-run']);
+  assert.equal(rem.code, 1);
+  assert.ok(rem.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.ad.margin'));
+  const foundation = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { logoAssetId: 'a1' } })]);
+  assert.equal(foundation.code, 1);
+  assert.equal(foundation.requests.length, 0);
+  assert.ok(foundation.json.error.details.issues.some((issue) => issue.path.startsWith('foundation')));
   const product = await call(['ad-product:import', '--brand', 'b1', '--file', file({ format: 'bichon-ad-product/v1', agent: AGENT, product: { name: '' } })]);
   assert.equal(product.code, 1);
   assert.equal(product.requests.length, 0);

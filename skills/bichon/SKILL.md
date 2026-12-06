@@ -29,7 +29,7 @@ description: >
   Console and GA4 numbers and AI-answer checks, and reports task work done
   locally.
   Never publishes, never activates ads and never starts spend.
-last-updated: 2026-12-02
+last-updated: 2026-12-06
 allowed-tools: Bash(./scripts/bichon.cjs:*)
 ---
 
@@ -1036,12 +1036,13 @@ ad.
 
 | Command | What it does |
 |---|---|
-| `ad-book --brand <id>` | The brand book: `{ products, rules }`. Each product has `name`, `bannedNames`, `pageUrl`, `claimLabels`, `canSay`, `cannotSay`, `listingCopy` and `cutouts` (`{ url, label, status }`, signed for an hour); each rule has `kind`, `text`, `acceptedExamples`, `rejectedExamples`, `status`, `productId` (null for brand-wide), who set it and when |
+| `ad-book --brand <id>` | The brand book: `{ products, rules, foundation }`. `foundation` is null until set; otherwise `{ tokens, logo, logoOnDark, imageryNotes, version, setByName, agentName, updatedAt }`, where `tokens` are the brand's colours, fonts and ad sizes (DTCG JSON, the BDS `brandFoundation` schema) and each logo is `{ assetId, shows, url }` (signed for an hour) or null. Each product has `name`, `bannedNames`, `pageUrl`, `claimLabels`, `canSay`, `cannotSay`, `listingCopy` and `cutouts` (`{ url, label, status }`, signed for an hour); each rule has `kind`, `text`, `acceptedExamples`, `rejectedExamples`, `status`, `productId` (null for brand-wide), who set it and when |
 | `ad-product:import --brand <id> --file product.json [--dry-run]` | Create a product, or update the one with that canonical name; only the fields sent change: `{ productId, action }` |
 | `ad-product:update --brand <id> --id <productId> --file patch.json [--dry-run]` | Change some fields of a product by id, its name included |
 | `ad-product:cutout --brand <id> --id <productId> --file <image> [--label <text>]` | Upload an official cutout (JPEG, PNG or WebP, ≤ 8 MB; at most 12): `{ cutoutId }` |
 | `ad-rule:import --brand <id> --file rule.json [--dry-run]` | Create a rule; the same product, kind and text updates it: `{ ruleId, action }` |
 | `ad-rule:update --brand <id> --id <ruleId> --file patch.json [--dry-run]` | Change or retire a rule |
+| `ad-foundation:set --brand <id> --file foundation.json [--dry-run]` | Set the brand's foundation (replaces the tokens; logos and notes keep their value when left out, clear on null): `{ version }`. 400 `validation_failed` names the token path; 409 `conflict` when `expectedVersion` is stale. Only when the manager asks: managers usually edit it in Bichon (Products and brand book → Foundation) |
 | `avatar:list --brand <id>` | The brand's avatars: `{ avatars }`, each with `key`, `name`, `situation`, `problem`, `tried`, `evidence`, `note`, `status` (`draft`, `confirmed`, `retired`), who drafted and who confirmed it |
 | `avatar:upsert --brand <id> --file avatar.json [--dry-run]` | Draft an avatar, or update the draft with that `key`: `{ avatarId, key, action: "created"\|"updated"\|"unchanged", status }`. A confirmed or retired avatar is changed by a manager in Bichon (409) |
 | `creative:iterations --brand <id> [--product <productId>]` | `{ iterations, truncated }`: rounds with `status` (`open`, `ready`, `live`, `concluded`, `closed`; see Creative testing), counts per review status, `basedOnIterationId`, `liveAt`, `concludedAt` and `pack` (`{ avatarId, avatarKey, avatarName, angle, mainHook }`, or null for a round that is not a pack); without `--product`, the brand's newest 300 |
@@ -1065,6 +1066,10 @@ never its `avoid` wording. Stay inside `canSay`, respect each entry's `note`
 (the evidence it depends on) and never write anything in `cannotSay`. Apply
 every active rule that is brand-wide or names this product, reading its
 accepted and rejected examples. Use the official cutouts for the product.
+When `foundation` is set, take colours, fonts, type sizes (px on a 1080 × 1350
+canvas), margin and the logo from it instead of guessing; sizes it leaves out
+default to hook 64, solution 44, product 36, usage 32, benefits 40, margin 64,
+logo at least 80 high. Use `logoOnDark` on dark or busy backgrounds.
 
 **Submitting.** One `utmCreative` per creative, unique in the brand, for
 example `fullerene-f0-line-v1` (a 409 returns the existing `creativeId` in
@@ -1741,6 +1746,43 @@ A rule (`ad-rule:import`; `ad-rule:update` takes
 
 `kind` is `visual`, `wording` or `compliance`; add `productId` for a rule
 about one product.
+
+A brand foundation (`ad-foundation:set`). `primary`, `background`,
+`foreground` and `font.sans` are required; `primary-foreground`, `secondary`,
+`accent`, `muted`, `warning`, `destructive`, `font.heading` and the `ad`
+sizes are optional (px above 0, up to 1000; unknown size keys are refused).
+Colours are opaque `srgb` (components 0–1; a `hex` must match them) or
+`oklch` (chroma at most 0.5), or an alias such as `"{color.primary}"`.
+`--dry-run` checks the required parts and size units; the app checks the rest. Logo ids come from the
+brand's asset library. Send `expectedVersion` (the `version` you read) when
+you edit an existing foundation:
+
+```json
+{
+  "format": "bichon-ad-foundation/v1",
+  "agent": { "name": "claude-code" },
+  "foundation": {
+    "tokens": {
+      "color": {
+        "primary": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.0784, 0.2784, 0.902], "hex": "#1447E6" } },
+        "background": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#FFFFFF" } },
+        "foreground": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.0706, 0.0902, 0.149], "hex": "#121726" } },
+        "accent": { "$type": "color", "$value": "{color.primary}" }
+      },
+      "font": {
+        "sans": { "$type": "fontFamily", "$value": ["Noto Sans TC", "sans-serif"] },
+        "heading": { "$type": "fontFamily", "$value": ["Noto Serif TC", "serif"] }
+      },
+      "ad": {
+        "type": { "hook": { "$type": "dimension", "$value": { "value": 72, "unit": "px" } } },
+        "margin": { "$type": "dimension", "$value": { "value": 80, "unit": "px" } }
+      }
+    },
+    "imageryNotes": "自然光，留白多，不放道具",
+    "expectedVersion": 0
+  }
+}
+```
 
 An iteration (`basedOnIterationId` is optional: the round it builds on):
 
