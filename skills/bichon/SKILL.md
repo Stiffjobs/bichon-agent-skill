@@ -1750,8 +1750,10 @@ about one product.
 A brand foundation (`ad-foundation:set`). `primary`, `background`,
 `foreground` and `font.sans` are required; `primary-foreground`, `secondary`,
 `accent`, `muted`, `warning`, `destructive`, `font.heading` and the `ad`
-sizes are optional. Colours are `srgb` (components 0–1, with `hex`) or
-`oklch`, or an alias such as `"{color.primary}"`. Logo ids come from the
+sizes are optional (px above 0, up to 1000; unknown size keys are refused).
+Colours are opaque `srgb` (components 0–1; a `hex` must match them) or
+`oklch` (chroma at most 0.5), or an alias such as `"{color.primary}"`.
+`--dry-run` checks the required parts and size units; the app checks the rest. Logo ids come from the
 brand's asset library. Send `expectedVersion` (the `version` you read) when
 you edit an existing foundation:
 

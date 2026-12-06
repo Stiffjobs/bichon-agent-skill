@@ -1076,6 +1076,30 @@ const AD_ITERATION_SCHEMA = adBundleSchema(
 );
 const AD_PACK_PATCH_SCHEMA = adBundleSchema('ad-pack-patch', 'AdPackPatch', { pack: strictObject(adPackFields) }, ['pack']);
 // The server's cap on one avatar, as stored: trimmed text, empty fields left out.
+// The full token schema lives in the app (BDS brandFoundation); catch the
+// required parts and the size unit here so a dry run doesn't call an empty set valid.
+function checkFoundationBundle(bundle, issues) {
+  const tokens = bundle.foundation && bundle.foundation.tokens;
+  if (!tokens || typeof tokens !== 'object') return;
+  const has = (object, key) => object && typeof object === 'object' && Object.prototype.hasOwnProperty.call(object, key);
+  for (const role of ['primary', 'background', 'foreground']) {
+    if (!has(tokens.color, role)) issues.push({ path: `foundation.tokens.color.${role}`, message: 'is required' });
+  }
+  if (!has(tokens.font, 'sans')) issues.push({ path: 'foundation.tokens.font.sans', message: 'is required' });
+  const sizes = [];
+  const ad = tokens.ad || {};
+  for (const [path, token] of [['ad.margin', ad.margin], ['ad.logo.min', ad.logo && ad.logo.min]]) sizes.push([path, token]);
+  for (const [group, entries] of [['type', ad.type], ['safe', ad.safe]]) {
+    for (const [key, token] of Object.entries(entries || {})) sizes.push([`ad.${group}.${key}`, token]);
+  }
+  for (const [path, token] of sizes) {
+    const value = token && token.$value;
+    if (token !== undefined && !(value && value.unit === 'px' && typeof value.value === 'number' && value.value > 0 && value.value <= 1000)) {
+      issues.push({ path: `foundation.tokens.${path}`, message: 'must be px above 0, up to 1000' });
+    }
+  }
+}
+
 function checkAvatarBundle(bundle, issues) {
   if (!bundle.avatar || typeof bundle.avatar !== 'object') return;
   const stored = Object.fromEntries(
@@ -2011,7 +2035,7 @@ const BUNDLES = {
   'ad-product-patch': { schema: AD_PRODUCT_PATCH_SCHEMA, counts: () => ({ products: 1 }) },
   'ad-rule': { schema: AD_RULE_SCHEMA, counts: () => ({ rules: 1 }) },
   'ad-rule-patch': { schema: AD_RULE_PATCH_SCHEMA, counts: () => ({ rules: 1 }) },
-  'ad-foundation': { schema: AD_FOUNDATION_SCHEMA, counts: () => ({ foundations: 1 }) },
+  'ad-foundation': { schema: AD_FOUNDATION_SCHEMA, check: checkFoundationBundle, counts: () => ({ foundations: 1 }) },
   'ad-avatar': { schema: AD_AVATAR_SCHEMA, check: checkAvatarBundle, counts: () => ({ avatars: 1 }) },
   'ad-iteration': { schema: AD_ITERATION_SCHEMA, counts: () => ({ iterations: 1 }) },
   'ad-pack-patch': { schema: AD_PACK_PATCH_SCHEMA, check: checkPackPatchBundle, counts: (bundle) => ({ fields: Object.keys(bundle.pack).length }) },
