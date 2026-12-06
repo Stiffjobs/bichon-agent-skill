@@ -164,6 +164,10 @@ test('bad bundles fail locally and name the path', async () => {
   const typo = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, ad: { type: { benfit: { $type: 'dimension', $value: { value: 80, unit: 'px' } } } } } } }), '--dry-run']);
   assert.equal(typo.code, 1);
   assert.ok(typo.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.ad.type.benfit'));
+  const nullSans = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, font: { sans: { $type: 'fontFamily', $value: null } } } } }), '--dry-run']);
+  assert.ok(nullSans.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.font.sans'));
+  const margn = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, ad: { margn: { $type: 'dimension', $value: { value: 80, unit: 'px' } } } } } }), '--dry-run']);
+  assert.ok(margn.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.ad.margn'));
   const rem = await call(['ad-foundation:set', '--brand', 'b1', '--file', file({ format: 'bichon-ad-foundation/v1', agent: AGENT, foundation: { tokens: { ...FOUNDATION_TOKENS, ad: { margin: { $type: 'dimension', $value: { value: 4, unit: 'rem' } } } } } }), '--dry-run']);
   assert.equal(rem.code, 1);
   assert.ok(rem.json.error.details.issues.some((issue) => issue.path === 'foundation.tokens.ad.margin'));
