@@ -29,7 +29,7 @@ description: >
   Console and GA4 numbers and AI-answer checks, and reports task work done
   locally.
   Never publishes, never activates ads and never starts spend.
-last-updated: 2026-12-06
+last-updated: 2026-12-07
 allowed-tools: Bash(./scripts/bichon.cjs:*)
 ---
 
@@ -1053,7 +1053,7 @@ ad.
 | `creative:list --brand <id> [--status changes_requested\|submitted\|approved\|rejected] [--iteration <id>] [--limit 1..50] [--out file.json]` | Creatives by status (default `changes_requested`), each with `image` (`url`, `width`, `height`), `prompt`, `onImageText`, `ruleFlags`, `copy`, `variant`, `pack` and the `comments` on its current revision |
 | `creative:get --brand <id> --id <creativeId>` | One creative in the same shape, with `basedOnCreativeId` and the Meta `ads` linked to it (`adId`, `accountId`) |
 | `creative:regions --brand <id> --id <creativeId> --out <dir>` | Write the image, an overlay with every box numbered, one crop per box and `regions.json` to `<dir>` |
-| `creative:revise --brand <id> --id <creativeId> --file revision.json --image <file> [--dry-run]` | Upload the new version and send it back to review: `{ creativeId, revision, status: "submitted" }` |
+| `creative:revise --brand <id> --id <creativeId> --file revision.json --image <file> [--dry-run]` | Upload the new version of a creative with changes requested or still submitted, and send it back to review: `{ creativeId, revision, status: "submitted" }` |
 | `creative:ad:link --brand <id> --id <creativeId> --ad <adId> --revision <n> [--account <accountId>]` | Link an existing Meta ad (one made in Ads Manager, or before the round) to the approved creative it runs, after checking it sits in the ad account. `--revision` is the creative's `revision` (from `creative:get`) the ad was built from; a creative at another revision refuses it (409): `{ creativeId, adId, accountId, action: "linked"\|"existing" }` |
 | `creative:ad:unlink --brand <id> --id <creativeId> --ad <adId>` | Remove a wrong link: `{ creativeId, adId, removed }` |
 | `creative:pack:read --brand <id> --iteration <iterationId>` | A pack's day-7 read from the numbers the ad monitor stored (see The day-7 read): `{ state, tested, daysLive, minTestDays, spend, spendNeeded, targetCpa, currency, format, hook, next, reason, reviewNext, … }`. `format` and `hook` are `{ rows, leaderId, fewPurchases }`, each row a creative with `spend`, `purchases`, `cpa`, `roas`, the monitor's `standing`, the `suggested` verdict and the `verdict` set so far. A round that is not a pack answers 409 |
@@ -1104,9 +1104,13 @@ states its own `ruleFlags`; leave them out when the new version clears them.
    pulled, and a `responseNote` that answers each box by number, including
    anything you left alone and why.
 
-A rejected creative is final: do not revise or resubmit it. An approved one
-needs nothing. A 409 on a revise means the creative moved on or the round is
-no longer open; pull it again and tell the manager rather than retrying.
+A creative still `submitted` (no decision yet) can take a new version too,
+with `basedOnRevision` set to its current `revision`; it stays in review and
+the new version replaces the one the reviewer would have judged. A rejected
+creative is final: do not revise or resubmit it. An approved one needs
+nothing, and a revise of it is refused until a reviewer resets the decision.
+A 409 on a revise means the creative moved on or the round is no longer open;
+pull it again and tell the manager rather than retrying.
 
 **Importing a brand book.** Use `ad-product:import` per product, then
 `ad-rule:import` per rule, with `source` and `setOn` when the rule predates

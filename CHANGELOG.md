@@ -3,6 +3,14 @@
 Versions are identified by the `last-updated` date in `skills/bichon/SKILL.md`.
 Run `npx skills update bichon` to get the latest.
 
+## 0.29.0 (2026-12-07)
+
+- `creative:revise` also takes a creative still `submitted` (no decision
+  yet), with `basedOnRevision` set to its current `revision`. It stays in
+  review and the new version replaces the one the reviewer would have judged.
+  An approved creative is refused until a reviewer resets the decision.
+- Needs the matching app deploy (bichon-ai PR #227).
+
 ## 0.28.0 (2026-12-06)
 
 - `ad-book` returns the brand's `foundation`: colours, fonts and ad sizes as
